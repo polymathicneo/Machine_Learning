@@ -30,3 +30,8 @@ streamlit run "Pickles File/app.py"
 - **Repository:** `polymathicneo/Machine_Learning`
 - **Branch:** `main`
 - **Main file path:** `Pickles File/app.py`
+
+## Contributors
+
+- **Neo Sedai** ([@polymathicneo](https://github.com/polymathicneo))
+- <img src="assets/antigravity-logo.svg" alt="Google Antigravity" width="22" align="absmiddle" /> **Google Antigravity** — AI coding assistant
