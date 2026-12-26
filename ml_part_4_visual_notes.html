@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML Part 4 Academic Notes — Bagging to End</title>
+
+  <!-- Tailwind CSS CDN for responsive grid and spacing utilities -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Devanagari fallback solely for the brief 1-line Nepali recall notes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =================================================================
+       ACADEMIC MONOCHROME RESEARCH-PAPER TYPOGRAPHY (TIMES NEW ROMAN)
+       ================================================================= */
+    :root {
+      --paper-bg: #ffffff;
+      --desk-bg: #ebebeb;
+      --ink: #000000;
+      --ink-soft: #262626;
+      --ink-muted: #525252;
+      --rule-light: #a3a3a3;
+      --rule-subtle: #d4d4d4;
+      --tint-light: #f5f5f5;
+      --tint-mid: #e5e5e5;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: "Times New Roman", Times, "Liberation Serif", Georgia, serif;
+      font-size: 16px;
+      color: var(--ink);
+      background-color: var(--desk-bg);
+    }
+
+    body {
+      font-family: "Times New Roman", Times, "Liberation Serif", Georgia, serif;
+      color: var(--ink);
+      background-color: var(--desk-bg);
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Classic academic serif enforced on controls and headings */
+    button, input, select, textarea, h1, h2, h3, h4, p, li, th, td, figcaption {
+      font-family: "Times New Roman", Times, "Liberation Serif", Georgia, serif;
+    }
+
+    /* Monospace for code listings and inline technical identifiers */
+    code, pre, .font-code {
+      font-family: "Courier New", Courier, "Liberation Mono", monospace;
+    }
+
+    /* Nepali recall note fallback so Devanagari characters render sharply */
+    .font-nepali {
+      font-family: "Noto Sans Devanagari", "Times New Roman", serif;
+    }
+
+    /* Justified text for research-paper appearance on larger viewports */
+    @media (min-width: 640px) {
+      .paper-prose {
+        text-align: justify;
+        hyphens: auto;
+      }
+    }
+
+    /* Physical research paper sheet styling on screen */
+    .paper-sheet {
+      background-color: var(--paper-bg);
+      border: 1px solid #bfbfbf;
+      box-shadow: 0 2px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Native CSS stacked fraction (renders cleanly without external LaTeX) */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.9em;
+      line-height: 1.08;
+    }
+    .frac > span:first-child {
+      border-bottom: 1px solid #000000;
+      padding: 0 4px 1px;
+    }
+    .frac > span:last-child {
+      padding: 1px 4px 0;
+    }
+
+    /* Classic double / heavy academic rules */
+    .rule-double {
+      border-top: 2px solid #000000;
+      border-bottom: 1px solid #000000;
+      height: 5px;
+    }
+
+    /* Booktabs-style academic tables (horizontal rules only, zero side walls) */
+    .booktabs {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 1.8px solid #000000;
+      border-bottom: 1.8px solid #000000;
+    }
+    .booktabs thead tr {
+      border-bottom: 1px solid #000000;
+      background-color: #f7f7f7;
+    }
+    .booktabs th {
+      font-weight: 700;
+      text-align: left;
+      padding: 8px 10px;
+      vertical-align: bottom;
+    }
+    .booktabs td {
+      padding: 7px 10px;
+      vertical-align: top;
+      border-bottom: 0.5px solid #d4d4d4;
+    }
+    .booktabs tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Monochrome code listing (styled like LaTeX `listings` package) */
+    .listing-box {
+      border-top: 1.2px solid #000000;
+      border-bottom: 1.2px solid #000000;
+      background-color: #fafafa;
+    }
+    .listing-kw {
+      font-weight: 700;
+      color: #000000;
+    }
+    .listing-cm {
+      font-style: italic;
+      color: #525252;
+    }
+    .listing-str {
+      color: #262626;
+      text-decoration: underline;
+      text-decoration-color: #a3a3a3;
+      text-underline-offset: 2px;
+    }
+
+    /* Academic Theorem / Definition / Example / Remark boxes */
+    .box-def {
+      border-left: 3px solid #000000;
+      background-color: #f7f7f7;
+      padding: 12px 16px;
+    }
+    .box-example {
+      border: 1px solid #404040;
+      background-color: #ffffff;
+      padding: 12px 16px;
+    }
+    .box-remark {
+      border: 1px dashed #525252;
+      background-color: #fafafa;
+      padding: 10px 14px;
+    }
+    .box-nepali {
+      border-top: 0.8px solid #737373;
+      border-bottom: 0.8px solid #737373;
+      background-color: #f2f2f2;
+      padding: 7px 12px;
+    }
+
+    /* Small-caps academic label */
+    .sc-label {
+      font-variant: small-caps;
+      letter-spacing: 0.05em;
+    }
+
+    /* Minimal monochrome scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f0f0f0;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #737373;
+    }
+
+    /* Print optimization: seamless A4/Letter monochrome handout */
+    @page {
+      size: A4;
+      margin: 18mm 16mm;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      html, body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 11pt;
+      }
+      .paper-sheet {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      .section-block {
+        break-inside: avoid-page;
+      }
+      .figure-block, .box-example, .box-def, .listing-box, .booktabs {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      a {
+        text-decoration: none;
+        color: #000000;
+      }
+    }
+  </style>
+</head>
+
+<body class="py-0 sm:py-6 px-0 sm:px-4">
+
+  <!-- ================================================================ -->
+  <!-- MINIMAL MONOCHROME TOOLBAR (HIDDEN IN PRINT)                     -->
+  <!-- ================================================================ -->
+  <header class="no-print sticky top-0 z-40 bg-white border-b border-black max-w-4xl mx-auto sm:mb-4 shadow-sm">
+    <div class="px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-widest text-black truncate">Simple Notebook Notes &middot; Monochrome</p>
+        <p class="text-[11px] text-neutral-600 italic truncate">ML Part 4 (Bagging to 04:00:10) &bull; Ready to Copy by Hand</p>
+      </div>
+      <button id="printBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-black bg-black text-white text-xs font-bold tracking-wide hover:bg-neutral-800 transition active:scale-95">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z" />
+        </svg>
+        <span>Print / Save PDF</span>
+      </button>
+    </div>
+
+    <!-- Section Jump Navigation (Monochrome Tabs) -->
+    <nav class="px-4 sm:px-6 pb-2 flex items-center gap-2 overflow-x-auto custom-scroll text-xs border-t border-neutral-200 pt-2">
+      <span class="font-bold uppercase text-[10px] tracking-wider text-neutral-500 shrink-0">Contents:</span>
+      <a href="#sec-1" class="underline decoration-neutral-400 hover:decoration-black hover:font-bold whitespace-nowrap">1. Bagging</a>
+      <a href="#sec-2" class="underline decoration-neutral-400 hover:decoration-black hover:font-bold whitespace-nowrap">2. Random Forest</a>
+      <a href="#sec-3" class="underline decoration-neutral-400 hover:decoration-black hover:font-bold whitespace-nowrap">3. Boosting</a>
+      <a href="#sec-4" class="underline decoration-neutral-400 hover:decoration-black hover:font-bold whitespace-nowrap">4. Comparison</a>
+      <a href="#sec-5" class="underline decoration-neutral-400 hover:decoration-black hover:font-bold whitespace-nowrap">5. Unsupervised</a>
+      <a href="#sec-6" class="underline decoration-neutral-400 hover:decoration-black hover:font-bold whitespace-nowrap">6. K-Means</a>
+      <a href="#sec-7" class="underline decoration-neutral-400 hover:decoration-black hover:font-bold whitespace-nowrap">7. DBSCAN</a>
+      <a href="#sec-8" class="underline decoration-neutral-400 hover:decoration-black hover:font-bold whitespace-nowrap">8. PCA</a>
+      <a href="#sec-9" class="underline decoration-neutral-400 hover:decoration-black hover:font-bold whitespace-nowrap">9. Revision &amp; Quiz</a>
+    </nav>
+  </header>
+
+  <!-- ================================================================ -->
+  <!-- RESEARCH PAPER SHEET                                             -->
+  <!-- ================================================================ -->
+  <main class="paper-sheet max-w-4xl mx-auto px-5 sm:px-12 py-8 sm:py-12 space-y-9">
+
+    <!-- PAPER TITLE & ABSTRACT BLOCK -->
+    <section class="text-center space-y-3">
+      <p class="text-[11px] uppercase tracking-[0.2em] text-neutral-600">
+        Machine Learning Part 4 &mdash; Short Notebook Edition
+      </p>
+      <h1 class="text-2xl sm:text-[28px] font-bold leading-snug tracking-tight text-black">
+        Bagging, Random Forest, Boosting, Clustering &amp; PCA
+      </h1>
+      <p class="text-xs text-neutral-600 italic">
+        Source: Sheryians AI School &bull; Timestamp 01:28:00 &ndash; 04:00:10 &bull; Short, Simple &amp; Copy-Ready
+      </p>
+
+      <div class="rule-double my-3"></div>
+
+      <!-- Quick Word Key (Copy at top of page 1) -->
+      <div class="text-left text-[13px] text-neutral-900 bg-neutral-50 border border-neutral-400 px-3.5 py-2.5 leading-relaxed">
+        <strong>Quick Word Key:</strong>
+        <i>N</i> = rows &bull;
+        <i>p</i> = columns (features) &bull;
+        <i>X</i> = inputs &bull;
+        <i>y</i> = answer (label) &bull;
+        <i>&#x0177;</i> = prediction &bull;
+        <strong>Variance (Overfit)</strong> = memorizes training data &bull;
+        <strong>Bias (Underfit)</strong> = too simple, learns poorly.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 1: BAGGING                                               -->
+    <!-- ================================================================ -->
+    <section id="sec-1" class="section-block space-y-3.5">
+      <h2 class="text-lg sm:text-xl font-bold border-b border-black pb-1 tracking-tight">
+        1. Bagging (Bootstrap Aggregation)
+        <span class="float-right text-xs font-normal italic text-neutral-600 mt-1">[01:28:00]</span>
+      </h2>
+
+      <div class="box-def text-[14px]">
+        <strong>What it is:</strong> Train many copies of the <strong>same model</strong> at the same time on different random subsets of data, then combine their answers.
+      </div>
+
+      <!-- Figure 1: Monochrome Bagging Architecture (unchanged) -->
+      <figure class="figure-block border border-neutral-400 bg-white p-3 sm:p-4">
+        <div class="flex items-center justify-between gap-2 mb-2 no-print">
+          <span class="text-[11px] uppercase tracking-wider text-neutral-500 font-bold">Figure 1</span>
+          <button type="button" onclick="downloadDiagram('svg-bagging', 'fig1_bagging_monochrome.png')" class="text-[11px] px-2 py-0.5 border border-black bg-white hover:bg-black hover:text-white transition">
+            Download PNG
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <svg id="svg-bagging" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 340" class="w-full h-auto max-w-full block">
+            <defs>
+              <marker id="m-arr-blk1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000" />
+              </marker>
+              <pattern id="hatch-light-1" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#d4d4d4" stroke-width="1.2" />
+              </pattern>
+            </defs>
+            <rect width="820" height="340" fill="#ffffff" />
+
+            <!-- Top Dataset Box -->
+            <rect x="240" y="22" width="340" height="52" fill="url(#hatch-light-1)" stroke="#000000" stroke-width="1.8" />
+            <text x="410" y="45" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="14" font-weight="bold" fill="#000000">Full Training Dataset (N rows)</text>
+            <text x="410" y="63" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11.5" font-style="italic" fill="#262626">Random sampling WITH replacement (Bootstrap)</text>
+
+            <!-- Arrows to Subsets -->
+            <path d="M 320 74 L 145 112" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk1)" />
+            <path d="M 410 74 L 410 112" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk1)" />
+            <path d="M 500 74 L 675 112" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk1)" />
+
+            <!-- Bootstrap Subsets -->
+            <rect x="55" y="116" width="180" height="38" fill="#f5f5f5" stroke="#000000" stroke-width="1.2" stroke-dasharray="4 3" />
+            <text x="145" y="139" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="12" fill="#000000">Subset D&#8321; (~63.2% unique)</text>
+
+            <rect x="320" y="116" width="180" height="38" fill="#f5f5f5" stroke="#000000" stroke-width="1.2" stroke-dasharray="4 3" />
+            <text x="410" y="139" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="12" fill="#000000">Subset D&#8322; (~63.2% unique)</text>
+
+            <rect x="585" y="116" width="180" height="38" fill="#f5f5f5" stroke="#000000" stroke-width="1.2" stroke-dasharray="4 3" />
+            <text x="675" y="139" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="12" fill="#000000">Subset D&#8344; (~63.2% unique)</text>
+
+            <!-- Vertical Arrows -->
+            <line x1="145" y1="154" x2="145" y2="180" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk1)" />
+            <line x1="410" y1="154" x2="410" y2="180" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk1)" />
+            <line x1="675" y1="154" x2="675" y2="180" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk1)" />
+
+            <!-- Base Models (Parallel & Independent) -->
+            <rect x="65" y="184" width="160" height="48" fill="#000000" />
+            <text x="145" y="205" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="13" font-weight="bold" fill="#ffffff">Base Model 1</text>
+            <text x="145" y="222" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10.5" font-style="italic" fill="#e5e5e5">Same algorithm (e.g., SVM)</text>
+
+            <rect x="330" y="184" width="160" height="48" fill="#000000" />
+            <text x="410" y="205" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="13" font-weight="bold" fill="#ffffff">Base Model 2</text>
+            <text x="410" y="222" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10.5" font-style="italic" fill="#e5e5e5">Trained independently</text>
+
+            <rect x="595" y="184" width="160" height="48" fill="#000000" />
+            <text x="675" y="205" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="13" font-weight="bold" fill="#ffffff">Base Model M</text>
+            <text x="675" y="222" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10.5" font-style="italic" fill="#e5e5e5">No link to other models</text>
+
+            <!-- Ellipsis & Parallel label -->
+            <text x="542" y="213" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="22" font-weight="bold" fill="#525252">&hellip;</text>
+            <text x="278" y="213" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10.5" font-style="italic" fill="#525252">(parallel)</text>
+
+            <!-- Arrows to Aggregation -->
+            <path d="M 145 232 L 325 270" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk1)" />
+            <path d="M 410 232 L 410 268" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk1)" />
+            <path d="M 675 232 L 495 270" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk1)" />
+
+            <!-- Individual Prediction Labels -->
+            <rect x="195" y="239" width="60" height="19" fill="#ffffff" stroke="#000000" stroke-width="0.9" />
+            <text x="225" y="252" text-anchor="middle" font-family="Courier New, monospace" font-size="10.5" font-weight="bold" fill="#000000">ŷ = 1</text>
+
+            <rect x="420" y="239" width="60" height="19" fill="#ffffff" stroke="#000000" stroke-width="0.9" />
+            <text x="450" y="252" text-anchor="middle" font-family="Courier New, monospace" font-size="10.5" font-weight="bold" fill="#000000">ŷ = 1</text>
+
+            <rect x="565" y="239" width="60" height="19" fill="#e5e5e5" stroke="#000000" stroke-width="0.9" stroke-dasharray="2 2" />
+            <text x="595" y="252" text-anchor="middle" font-family="Courier New, monospace" font-size="10.5" font-weight="bold" fill="#000000">ŷ = 0</text>
+
+            <!-- Final Aggregation Box -->
+            <rect x="215" y="272" width="390" height="50" fill="#ffffff" stroke="#000000" stroke-width="2.2" />
+            <text x="410" y="294" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="13.5" font-weight="bold" fill="#000000">Aggregation Layer: Majority Vote / Mean &rarr; Output: 1</text>
+            <text x="410" y="311" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" font-style="italic" fill="#404040">Reduces variance toward &sigma;&sup2; / M &bull; Odd M prevents ties in binary voting</text>
+          </svg>
+        </div>
+        <figcaption class="text-xs text-neutral-700 mt-2 border-t border-neutral-200 pt-1.5">
+          <strong>Fig. 1.</strong> Same model, random row subsets, parallel training, then vote or average.
+        </figcaption>
+      </figure>
+
+      <!-- Short Notebook Bullets -->
+      <div class="text-[14px] space-y-2">
+        <p class="font-bold">How it works (3 steps):</p>
+        <ol class="list-decimal pl-6 space-y-1">
+          <li><strong>Bootstrap (Random pick):</strong> Pick rows randomly <em>with replacement</em> (rows can repeat inside a subset; ~63% are unique, ~37% are left out as OOB check rows).</li>
+          <li><strong>Train in parallel:</strong> Train <i>M</i> independent copies of the same algorithm (models do not talk to each other).</li>
+          <li><strong>Aggregate (Combine):</strong> Use <strong>majority vote</strong> for classification, or <strong>average</strong> for regression.</li>
+        </ol>
+      </div>
+
+      <div class="box-example grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13.5px]">
+        <div>
+          <p class="font-bold mb-1">Mini Example (Classification &mdash; odd <i>M</i> = 5):</p>
+          <p class="font-code text-xs bg-neutral-100 border border-neutral-300 p-2">Votes: [1, 1, 0, 1, 0] &rarr; Output: <strong>1</strong></p>
+        </div>
+        <div>
+          <p class="font-bold mb-1">Mini Example (Regression &mdash; <i>M</i> = 3):</p>
+          <p class="font-code text-xs bg-neutral-100 border border-neutral-300 p-2">Preds: [42, 48, 45] &rarr; Mean: <strong>45</strong></p>
+        </div>
+      </div>
+
+      <ul class="list-disc pl-6 text-[13.5px] space-y-1">
+        <li><strong>Main goal:</strong> Fixes <strong>Overfitting (high variance)</strong> &mdash; random mistakes cancel out when averaged.</li>
+        <li><strong>Stacking vs. Bagging:</strong> Stacking mixes <em>different</em> models (SVM + Tree + LR). Bagging uses the <em>same</em> model on different data subsets.</li>
+        <li><strong>Tip:</strong> Pick an <strong>odd number</strong> of models (5, 51, 101) to avoid ties.</li>
+      </ul>
+
+      <div class="box-nepali font-nepali text-xs sm:text-[13px]">
+        <strong>[Nepali Note]</strong> Bagging = एउटै model लाई random subset मा parallel train गरेर vote/mean निकाल्नु (overfitting घटाउँछ)।
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 2: RANDOM FOREST                                         -->
+    <!-- ================================================================ -->
+    <section id="sec-2" class="section-block space-y-3.5">
+      <h2 class="text-lg sm:text-xl font-bold border-b border-black pb-1 tracking-tight">
+        2. Random Forest Classifier
+        <span class="float-right text-xs font-normal italic text-neutral-600 mt-1">[01:51:37]</span>
+      </h2>
+
+      <div class="box-def text-[14px]">
+        <strong>What it is:</strong> Random Forest = <strong>Bagging + Decision Trees + random columns</strong> at every split. This stops all trees from looking the same.
+      </div>
+
+      <!-- Figure 2: Monochrome Random Forest (unchanged) -->
+      <figure class="figure-block border border-neutral-400 bg-white p-3 sm:p-4">
+        <div class="flex items-center justify-between gap-2 mb-2 no-print">
+          <span class="text-[11px] uppercase tracking-wider text-neutral-500 font-bold">Figure 2</span>
+          <button type="button" onclick="downloadDiagram('svg-rf', 'fig2_random_forest_monochrome.png')" class="text-[11px] px-2 py-0.5 border border-black bg-white hover:bg-black hover:text-white transition">
+            Download PNG
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <svg id="svg-rf" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 355" class="w-full h-auto max-w-full block">
+            <defs>
+              <marker id="m-arr-blk2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000" />
+              </marker>
+            </defs>
+            <rect width="820" height="355" fill="#ffffff" />
+
+            <!-- Dataset Box -->
+            <rect x="220" y="18" width="380" height="48" fill="#f5f5f5" stroke="#000000" stroke-width="1.8" />
+            <text x="410" y="39" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="13.5" font-weight="bold" fill="#000000">Dataset: N = 1,000 rows, p = 4 features</text>
+            <text x="410" y="56" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" font-style="italic" fill="#262626">(Outlook, Temp, Humidity, Wind) &rarr; max_features = &radic;4 = 2 per split</text>
+
+            <!-- Branches to 3 Trees -->
+            <path d="M 320 66 L 145 104" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk2)" />
+            <path d="M 410 66 L 410 104" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk2)" />
+            <path d="M 500 66 L 675 104" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk2)" />
+
+            <!-- TREE 1 -->
+            <rect x="38" y="108" width="214" height="156" fill="#ffffff" stroke="#000000" stroke-width="1.4" />
+            <rect x="38" y="108" width="214" height="24" fill="#e5e5e5" stroke="#000000" stroke-width="1" />
+            <text x="145" y="124" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="12" font-weight="bold" fill="#000000">Tree 1 (Bootstrap D&#8321;)</text>
+            <text x="145" y="148" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10.5" font-style="italic" fill="#404040">Candidate cols: [Temp, Wind]</text>
+            <circle cx="145" cy="176" r="18" fill="#000000" />
+            <text x="145" y="180" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10.5" font-weight="bold" fill="#ffffff">Wind</text>
+            <line x1="132" y1="189" x2="96" y2="215" stroke="#000000" stroke-width="1.2" />
+            <line x1="158" y1="189" x2="194" y2="215" stroke="#000000" stroke-width="1.2" />
+            <rect x="64" y="215" width="64" height="22" fill="#f5f5f5" stroke="#000000" stroke-width="1" />
+            <text x="96" y="230" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10" fill="#000000">Outlook</text>
+            <rect x="162" y="215" width="64" height="22" fill="#ffffff" stroke="#000000" stroke-width="1" stroke-dasharray="3 2" />
+            <text x="194" y="230" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10" fill="#000000">Leaf: NO</text>
+            <text x="145" y="255" text-anchor="middle" font-family="Courier New, monospace" font-size="11" font-weight="bold" fill="#000000">Vote: YES</text>
+
+            <!-- TREE 2 -->
+            <rect x="303" y="108" width="214" height="156" fill="#ffffff" stroke="#000000" stroke-width="1.4" />
+            <rect x="303" y="108" width="214" height="24" fill="#e5e5e5" stroke="#000000" stroke-width="1" />
+            <text x="410" y="124" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="12" font-weight="bold" fill="#000000">Tree 2 (Bootstrap D&#8322;)</text>
+            <text x="410" y="148" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10.5" font-style="italic" fill="#404040">Candidate cols: [Outlook, Temp]</text>
+            <circle cx="410" cy="176" r="19" fill="#000000" />
+            <text x="410" y="180" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="9.5" font-weight="bold" fill="#ffffff">Outlook</text>
+            <line x1="395" y1="189" x2="352" y2="215" stroke="#000000" stroke-width="1.2" />
+            <line x1="410" y1="195" x2="410" y2="215" stroke="#000000" stroke-width="1.2" />
+            <line x1="425" y1="189" x2="468" y2="215" stroke="#000000" stroke-width="1.2" />
+            <rect x="328" y="215" width="48" height="22" fill="#e5e5e5" stroke="#000000" stroke-width="1" />
+            <text x="352" y="230" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="9.5" font-weight="bold" fill="#000000">YES</text>
+            <rect x="386" y="215" width="48" height="22" fill="#ffffff" stroke="#000000" stroke-width="1" stroke-dasharray="3 2" />
+            <text x="410" y="230" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="9.5" fill="#000000">NO</text>
+            <rect x="444" y="215" width="48" height="22" fill="#f5f5f5" stroke="#000000" stroke-width="1" />
+            <text x="468" y="230" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="9.5" fill="#000000">Humid</text>
+            <text x="410" y="255" text-anchor="middle" font-family="Courier New, monospace" font-size="11" font-weight="bold" fill="#000000">Vote: YES</text>
+
+            <!-- TREE 100 -->
+            <rect x="568" y="108" width="214" height="156" fill="#ffffff" stroke="#000000" stroke-width="1.4" />
+            <rect x="568" y="108" width="214" height="24" fill="#e5e5e5" stroke="#000000" stroke-width="1" />
+            <text x="675" y="124" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="12" font-weight="bold" fill="#000000">Tree 100 (Bootstrap D&#8321;&#8320;&#8320;)</text>
+            <text x="675" y="148" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10.5" font-style="italic" fill="#404040">Candidate cols: [Humidity, Wind]</text>
+            <circle cx="675" cy="176" r="19" fill="#000000" />
+            <text x="675" y="180" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="9.5" font-weight="bold" fill="#ffffff">Humid.</text>
+            <line x1="660" y1="189" x2="625" y2="215" stroke="#000000" stroke-width="1.2" />
+            <line x1="690" y1="189" x2="725" y2="215" stroke="#000000" stroke-width="1.2" />
+            <rect x="594" y="215" width="62" height="22" fill="#ffffff" stroke="#000000" stroke-width="1" stroke-dasharray="3 2" />
+            <text x="625" y="230" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10" fill="#000000">Leaf: NO</text>
+            <rect x="694" y="215" width="62" height="22" fill="#f5f5f5" stroke="#000000" stroke-width="1" />
+            <text x="725" y="230" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10" fill="#000000">Temp</text>
+            <text x="675" y="255" text-anchor="middle" font-family="Courier New, monospace" font-size="11" fill="#404040">Vote: NO</text>
+
+            <!-- Ellipsis -->
+            <text x="542" y="190" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="22" font-weight="bold" fill="#525252">&hellip;</text>
+
+            <!-- Converging arrows -->
+            <path d="M 145 264 L 335 296" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk2)" />
+            <line x1="410" y1="264" x2="410" y2="294" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk2)" />
+            <path d="M 675 264 L 485 296" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk2)" />
+
+            <!-- Final Output -->
+            <rect x="215" y="298" width="390" height="44" fill="#000000" />
+            <text x="410" y="317" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="13" font-weight="bold" fill="#ffffff">Forest Majority Vote &rarr; Final Prediction: YES</text>
+            <text x="410" y="334" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10.5" font-style="italic" fill="#e5e5e5">Row randomness + feature randomness = decorrelated trees</text>
+          </svg>
+        </div>
+        <figcaption class="text-xs text-neutral-700 mt-2 border-t border-neutral-200 pt-1.5">
+          <strong>Fig. 2.</strong> Each tree gets random rows AND checks only &radic;<i>p</i> random columns per split.
+        </figcaption>
+      </figure>
+
+      <div class="text-[14px] space-y-1.5">
+        <p class="font-bold">How it works (4 steps):</p>
+        <ol class="list-decimal pl-6 space-y-1">
+          <li>Pick how many trees to build (<code>n_estimators</code>, e.g., 100).</li>
+          <li>Give each tree a random row sample (bootstrap).</li>
+          <li>At every split, check only <strong>&radic;<i>p</i> random columns</strong> and split on the cleanest one (lowest <strong>Gini</strong> = least mixed; 0.0 is pure).</li>
+          <li>Combine all trees with majority vote (or average).</li>
+        </ol>
+      </div>
+
+      <p class="box-example text-[13.5px]">
+        <strong>Quick Example (<code>max_features='sqrt'</code>):</strong>
+        4 columns &rarr; check <strong>2</strong> per split &nbsp;|&nbsp;
+        16 columns &rarr; check <strong>4</strong> per split.
+      </p>
+
+      <div class="overflow-x-auto custom-scroll">
+        <p class="text-xs font-bold mb-1">Table 1. 4 Main Parameters to Remember</p>
+        <table class="booktabs text-[13px]">
+          <thead>
+            <tr><th>Parameter</th><th>Default</th><th>Simple Meaning</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>n_estimators</code></td><td><code>100</code></td><td>Number of trees (more = steadier, slower).</td></tr>
+            <tr><td><code>max_depth</code></td><td><code>None</code></td><td>Max tree height (smaller = less overfitting).</td></tr>
+            <tr><td><code>max_features</code></td><td><code>'sqrt'</code></td><td>Random columns checked at each split.</td></tr>
+            <tr><td><code>bootstrap</code></td><td><code>True</code></td><td>Random row picking with replacement.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="listing-box">
+        <div class="flex items-center justify-between px-3 py-1.5 bg-neutral-100 border-b border-neutral-300">
+          <span class="text-xs"><strong>Listing 1.</strong> Short Python Code (Random Forest)</span>
+          <button type="button" onclick="copyCode(this)" class="no-print text-[11px] px-2 py-0.5 border border-black bg-white hover:bg-black hover:text-white transition">Copy</button>
+        </div>
+        <pre class="p-3 text-xs leading-relaxed overflow-x-auto custom-scroll"><code><span class="listing-kw">from</span> sklearn.ensemble <span class="listing-kw">import</span> RandomForestClassifier
+
+rf = RandomForestClassifier(n_estimators=100, random_state=42)
+rf.fit(X_train, y_train)
+y_pred = rf.predict(X_test)</code></pre>
+      </div>
+      <p class="text-xs italic text-neutral-700">Note: On Iris, Random Forest scored 90% vs. Stacking 96% &mdash; always test more than one model.</p>
+
+      <div class="box-nepali font-nepali text-xs sm:text-[13px]">
+        <strong>[Nepali Note]</strong> Random Forest = Bagging + Decision Trees + हरेक split मा random <strong>&radic;<i>p</i> columns</strong>।
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 3: BOOSTING                                              -->
+    <!-- ================================================================ -->
+    <section id="sec-3" class="section-block space-y-3.5">
+      <h2 class="text-lg sm:text-xl font-bold border-b border-black pb-1 tracking-tight">
+        3. Boosting (AdaBoost, Gradient Boosting, XGBoost)
+        <span class="float-right text-xs font-normal italic text-neutral-600 mt-1">[02:07:44]</span>
+      </h2>
+
+      <div class="box-def text-[14px]">
+        <strong>What it is:</strong> Build weak models (small trees) <strong>one after another</strong>. Each new model fixes the mistakes of the previous one.
+        <div class="text-center font-code text-xs my-1.5 py-1 bg-white border border-neutral-300">
+          Final = &alpha;<sub>1</sub>M<sub>1</sub> + &alpha;<sub>2</sub>M<sub>2</sub> + &hellip; + &alpha;<sub>n</sub>M<sub>n</sub> &nbsp;&nbsp;(better models get bigger weight &alpha;)
+        </div>
+      </div>
+
+      <!-- Figure 3: Monochrome Boosting Sequential (unchanged) -->
+      <figure class="figure-block border border-neutral-400 bg-white p-3 sm:p-4">
+        <div class="flex items-center justify-between gap-2 mb-2 no-print">
+          <span class="text-[11px] uppercase tracking-wider text-neutral-500 font-bold">Figure 3</span>
+          <button type="button" onclick="downloadDiagram('svg-boosting', 'fig3_boosting_monochrome.png')" class="text-[11px] px-2 py-0.5 border border-black bg-white hover:bg-black hover:text-white transition">
+            Download PNG
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <svg id="svg-boosting" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 262" class="w-full h-auto max-w-full block">
+            <defs>
+              <marker id="m-arr-blk3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000" />
+              </marker>
+            </defs>
+            <rect width="820" height="262" fill="#ffffff" />
+
+            <!-- Full Data -->
+            <rect x="24" y="60" width="112" height="64" fill="#f5f5f5" stroke="#000000" stroke-width="1.6" />
+            <text x="80" y="88" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="13" font-weight="bold" fill="#000000">Full Data</text>
+            <text x="80" y="106" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10.5" font-style="italic" fill="#404040">Equal weights</text>
+
+            <line x1="136" y1="92" x2="174" y2="92" stroke="#000000" stroke-width="1.5" marker-end="url(#m-arr-blk3)" />
+
+            <!-- Model 1 -->
+            <rect x="178" y="52" width="144" height="80" fill="#ffffff" stroke="#000000" stroke-width="1.8" />
+            <text x="250" y="80" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="13" font-weight="bold" fill="#000000">Model M&#8321;</text>
+            <text x="250" y="98" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" font-style="italic" fill="#404040">Weak learner (stump)</text>
+            <text x="250" y="118" text-anchor="middle" font-family="Courier New, monospace" font-size="11" font-weight="bold" fill="#000000">weight = &alpha;&#8321;</text>
+
+            <!-- Arrow + Errors 1 -->
+            <line x1="322" y1="92" x2="390" y2="92" stroke="#000000" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#m-arr-blk3)" />
+            <rect x="328" y="58" width="56" height="22" fill="#e5e5e5" stroke="#000000" stroke-width="0.9" />
+            <text x="356" y="73" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10" font-weight="bold" fill="#000000">Errors 1</text>
+
+            <!-- Model 2 -->
+            <rect x="394" y="52" width="144" height="80" fill="#f2f2f2" stroke="#000000" stroke-width="1.8" />
+            <text x="466" y="80" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="13" font-weight="bold" fill="#000000">Model M&#8322;</text>
+            <text x="466" y="98" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" font-style="italic" fill="#404040">Fits M&#8321; mistakes</text>
+            <text x="466" y="118" text-anchor="middle" font-family="Courier New, monospace" font-size="11" font-weight="bold" fill="#000000">weight = &alpha;&#8322;</text>
+
+            <!-- Arrow + Errors 2 -->
+            <line x1="538" y1="92" x2="606" y2="92" stroke="#000000" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#m-arr-blk3)" />
+            <rect x="544" y="58" width="56" height="22" fill="#e5e5e5" stroke="#000000" stroke-width="0.9" />
+            <text x="572" y="73" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10" font-weight="bold" fill="#000000">Errors 2</text>
+
+            <!-- Model n -->
+            <rect x="610" y="52" width="150" height="80" fill="#000000" stroke="#000000" stroke-width="1.8" />
+            <text x="685" y="80" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="13" font-weight="bold" fill="#ffffff">Model M&#8345;</text>
+            <text x="685" y="98" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" font-style="italic" fill="#e5e5e5">Fixes remaining error</text>
+            <text x="685" y="118" text-anchor="middle" font-family="Courier New, monospace" font-size="11" font-weight="bold" fill="#ffffff">weight = &alpha;&#8345;</text>
+
+            <!-- Sequence caption -->
+            <text x="410" y="26" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="12.5" font-weight="bold" fill="#000000">Sequential Training Chain (t = 1 &rarr; 2 &rarr; &hellip; &rarr; n)</text>
+
+            <!-- Vertical lines to Strong Learner -->
+            <path d="M 250 132 L 250 172 L 340 172 L 340 189" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk3)" />
+            <line x1="466" y1="132" x2="466" y2="189" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk3)" />
+            <path d="M 685 132 L 685 172 L 570 172 L 570 189" fill="none" stroke="#000000" stroke-width="1.4" marker-end="url(#m-arr-blk3)" />
+
+            <!-- Final Strong Learner -->
+            <rect x="195" y="193" width="480" height="50" fill="#ffffff" stroke="#000000" stroke-width="2.2" />
+            <text x="435" y="215" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="13.5" font-weight="bold" fill="#000000">Strong Learner: &alpha;&#8321;M&#8321; + &alpha;&#8322;M&#8322; + &hellip; + &alpha;&#8345;M&#8345;</text>
+            <text x="435" y="232" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" font-style="italic" fill="#404040">Converts high-bias weak learners into a generalized low-bias model</text>
+          </svg>
+        </div>
+        <figcaption class="text-xs text-neutral-700 mt-2 border-t border-neutral-200 pt-1.5">
+          <strong>Fig. 3.</strong> One-by-one chain: each new model focuses on earlier mistakes.
+        </figcaption>
+      </figure>
+
+      <!-- 3 Short Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[13.5px]">
+        <div class="box-example space-y-1">
+          <p class="font-bold border-b border-neutral-300 pb-0.5">1. AdaBoost</p>
+          <p>Gives <strong>extra weight to wrong rows</strong> so the next small tree focuses on them first.</p>
+          <p class="text-xs text-neutral-600 italic">Default: <code>learning_rate=1.0</code></p>
+        </div>
+        <div class="box-example space-y-1">
+          <p class="font-bold border-b border-neutral-300 pb-0.5">2. Gradient Boosting</p>
+          <p>Each new tree predicts the <strong>leftover error</strong> (<i>y &minus; &#x0177;</i>), not <i>y</i>.</p>
+          <p class="font-code text-[11px] bg-neutral-100 p-1.5 border border-neutral-300">True 100, start 70 &rarr; error +30</p>
+        </div>
+        <div class="box-example space-y-1">
+          <p class="font-bold border-b border-neutral-300 pb-0.5">3. XGBoost</p>
+          <p>Faster, stronger Gradient Boosting. <strong>Prevents overfit</strong> and handles missing values automatically.</p>
+          <p class="text-xs text-neutral-600 italic">Best for table data (Excel/CSV).</p>
+        </div>
+      </div>
+
+      <div class="listing-box">
+        <div class="flex items-center justify-between px-3 py-1.5 bg-neutral-100 border-b border-neutral-300">
+          <span class="text-xs"><strong>Listing 2.</strong> Short Python Code (3 Boosting Models)</span>
+          <button type="button" onclick="copyCode(this)" class="no-print text-[11px] px-2 py-0.5 border border-black bg-white hover:bg-black hover:text-white transition">Copy</button>
+        </div>
+        <pre class="p-3 text-xs leading-relaxed overflow-x-auto custom-scroll"><code><span class="listing-kw">from</span> sklearn.ensemble <span class="listing-kw">import</span> AdaBoostClassifier, GradientBoostingClassifier
+<span class="listing-kw">from</span> xgboost <span class="listing-kw">import</span> XGBClassifier  <span class="listing-cm"># separate library</span>
+
+ada = AdaBoostClassifier(n_estimators=100, learning_rate=1.0)
+gb  = GradientBoostingClassifier(n_estimators=100, learning_rate=0.1)
+xgb = XGBClassifier(n_estimators=100, learning_rate=0.01, max_depth=3)</code></pre>
+      </div>
+      <p class="box-remark text-[13px]">
+        <strong>Tuning Tip:</strong> Smaller <code>learning_rate</code> is safer, but needs more trees (<code>n_estimators</code>). Always tune with <code>GridSearchCV</code> or <code>RandomizedSearchCV</code>.
+      </p>
+
+      <div class="box-nepali font-nepali text-xs sm:text-[13px]">
+        <strong>[Nepali Note]</strong> Boosting मा model एकपछि अर्को बन्छ र अघिल्लोको <strong>error</strong> सुधार्छ (underfitting घटाउँछ)।
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 4: BAGGING VS BOOSTING COMPARISON                        -->
+    <!-- ================================================================ -->
+    <section id="sec-4" class="section-block space-y-3.5">
+      <h2 class="text-lg sm:text-xl font-bold border-b border-black pb-1 tracking-tight">
+        4. Bagging vs. Boosting (Quick Table)
+      </h2>
+
+      <div class="overflow-x-auto custom-scroll">
+        <p class="text-xs font-bold mb-1">Table 2. Main Differences</p>
+        <table class="booktabs text-[13.5px]">
+          <thead>
+            <tr><th>Point</th><th>Bagging (Random Forest)</th><th>Boosting (AdaBoost / XGBoost)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Order</strong></td><td>Parallel (independent)</td><td>Sequential (one after another)</td></tr>
+            <tr><td><strong>Data</strong></td><td>Random subsets</td><td>Full data + updated errors/weights</td></tr>
+            <tr><td><strong>Trees</strong></td><td>Deep trees</td><td>Small shallow trees (stumps)</td></tr>
+            <tr><td><strong>Fixes</strong></td><td><strong>Overfitting</strong> (high variance)</td><td><strong>Underfitting</strong> (high bias)</td></tr>
+            <tr><td><strong>Outliers</strong></td><td>Safer (less affected)</td><td>Sensitive (focuses too hard on bad rows)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="box-example text-[13.5px]">
+        <strong>Rule of Thumb:</strong>
+        Train 99% / Test 74% (overfit) &rarr; use <strong>Bagging</strong>. &nbsp;|&nbsp;
+        Train 62% / Test 60% (underfit) &rarr; use <strong>Boosting</strong>.
+      </p>
+
+      <div class="box-nepali font-nepali text-xs sm:text-[13px]">
+        <strong>[Nepali Note]</strong> Overfit छ &rarr; <strong>Bagging</strong>। Underfit छ &rarr; <strong>Boosting</strong>।
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 5: UNSUPERVISED LEARNING OVERVIEW                        -->
+    <!-- ================================================================ -->
+    <section id="sec-5" class="section-block space-y-3.5">
+      <h2 class="text-lg sm:text-xl font-bold border-b border-black pb-1 tracking-tight">
+        5. Unsupervised Learning (Basics)
+        <span class="float-right text-xs font-normal italic text-neutral-600 mt-1">[02:33:00]</span>
+      </h2>
+
+      <div class="box-def text-[14px]">
+        <strong>What it is:</strong> Learning from data with <strong>only inputs <i>X</i></strong> and <strong>NO answer label <i>y</i></strong>. It does 3 jobs:
+        <strong>(1) Group</strong> similar rows (Clustering),
+        <strong>(2) Shrink</strong> columns (PCA), and
+        <strong>(3) Find</strong> weird points (Outliers).
+      </div>
+
+      <div class="overflow-x-auto custom-scroll">
+        <p class="text-xs font-bold mb-1">Table 3. Supervised vs. Unsupervised</p>
+        <table class="booktabs text-[13.5px]">
+          <thead>
+            <tr><th>Point</th><th>Supervised (~99% of apps)</th><th>Unsupervised (~1% + helper)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Data</strong></td><td>Inputs <i>X</i> + Label <i>y</i></td><td>Only inputs <i>X</i> (no <i>y</i>)</td></tr>
+            <tr><td><strong>Goal</strong></td><td>Predict <i>y</i></td><td>Find groups, patterns, or fewer columns</td></tr>
+            <tr><td><strong>Examples</strong></td><td>SVM, Tree, RF, XGBoost</td><td>K-Means, DBSCAN, PCA</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="box-nepali font-nepali text-xs sm:text-[13px]">
+        <strong>[Nepali Note]</strong> Unsupervised मा label <strong>(<i>y</i>) हुँदैन</strong> &mdash; data भित्रै group वा pattern खोजिन्छ।
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 6: K-MEANS CLUSTERING + ELBOW METHOD                     -->
+    <!-- ================================================================ -->
+    <section id="sec-6" class="section-block space-y-3.5">
+      <h2 class="text-lg sm:text-xl font-bold border-b border-black pb-1 tracking-tight">
+        6. K-Means Clustering &amp; Elbow Method
+        <span class="float-right text-xs font-normal italic text-neutral-600 mt-1">[02:45:30]</span>
+      </h2>
+
+      <div class="box-def text-[14px]">
+        <strong>What it is:</strong> Groups data into <strong><i>K</i> round clusters</strong> around center dots called <strong>centroids</strong>.
+      </div>
+
+      <ol class="list-decimal pl-6 space-y-1 text-[14px]">
+        <li>Choose <i>K</i> (how many groups you want).</li>
+        <li>Place <i>K</i> starting center dots (<code>k-means++</code> spreads them out nicely).</li>
+        <li>Put every point into the group with the <strong>closest center dot</strong> (straight-line distance).</li>
+        <li>Move each center dot to the <strong>average position</strong> of its group. Repeat steps 3&ndash;4 until dots stop moving.</li>
+      </ol>
+
+      <div class="box-example text-[13.5px] grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <p class="font-bold mb-1">Mini Distance Check:</p>
+          <p class="font-code text-xs bg-neutral-100 border border-neutral-300 p-2">d(P, C1) = 1.41 | d(P, C2) = 5.66<br />1.41 is closer &rarr; joins Cluster 1</p>
+        </div>
+        <div>
+          <p class="font-bold mb-1">Always Scale First!</p>
+          <p class="text-xs leading-relaxed">Big numbers (like Salary: 80,000) crush small numbers (like Age: 40) in distance math. Always run <code>StandardScaler</code> first.</p>
+        </div>
+      </div>
+
+      <!-- Figures 4 & 5 side by side (unchanged SVGs) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <figure class="figure-block border border-neutral-400 bg-white p-3">
+          <div class="flex items-center justify-between gap-2 mb-1.5 no-print">
+            <span class="text-[10px] uppercase tracking-wider text-neutral-500 font-bold">Figure 4</span>
+            <button type="button" onclick="downloadDiagram('svg-kmeans', 'fig4_kmeans_monochrome.png')" class="text-[10.5px] px-2 py-0.5 border border-black hover:bg-black hover:text-white transition">PNG</button>
+          </div>
+          <div class="overflow-x-auto">
+            <svg id="svg-kmeans" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 280" class="w-full h-auto max-w-full block">
+              <defs>
+                <marker id="m-arr-km" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000" />
+                </marker>
+              </defs>
+              <rect width="420" height="280" fill="#ffffff" />
+              <!-- Axes -->
+              <line x1="42" y1="238" x2="396" y2="238" stroke="#000000" stroke-width="1.4" />
+              <line x1="42" y1="238" x2="42" y2="28" stroke="#000000" stroke-width="1.4" />
+              <text x="219" y="262" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11.5" fill="#000000">Feature 1 (scaled)</text>
+              <text x="16" y="133" text-anchor="middle" transform="rotate(-90 16 133)" font-family="Times New Roman, Times, serif" font-size="11.5" fill="#000000">Feature 2 (scaled)</text>
+
+              <!-- Cluster 1: Solid Circles -->
+              <circle cx="118" cy="170" r="56" fill="#f5f5f5" stroke="#000000" stroke-dasharray="5 3" stroke-width="1.2" />
+              <circle cx="92" cy="154" r="4.5" fill="#000000" /><circle cx="135" cy="142" r="4.5" fill="#000000" />
+              <circle cx="104" cy="192" r="4.5" fill="#000000" /><circle cx="144" cy="182" r="4.5" fill="#000000" />
+              <circle cx="88" cy="176" r="4.5" fill="#000000" /><circle cx="122" cy="200" r="4.5" fill="#000000" />
+              <!-- Old centroid -> New centroid shift -->
+              <circle cx="76" cy="210" r="4.5" fill="#ffffff" stroke="#000000" stroke-dasharray="2 2" stroke-width="1.2" />
+              <line x1="80" y1="206" x2="112" y2="176" stroke="#000000" stroke-width="1.3" marker-end="url(#m-arr-km)" />
+              <path d="M 111 163 L 125 177 M 125 163 L 111 177" stroke="#000000" stroke-width="2.6" />
+              <text x="118" y="106" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" font-weight="bold" fill="#000000">Cluster 1 (&bull;)</text>
+
+              <!-- Cluster 2: Hollow Circles -->
+              <circle cx="298" cy="92" r="54" fill="#fafafa" stroke="#000000" stroke-dasharray="2 3" stroke-width="1.2" />
+              <circle cx="272" cy="76" r="4.5" fill="#ffffff" stroke="#000000" stroke-width="1.6" />
+              <circle cx="318" cy="70" r="4.5" fill="#ffffff" stroke="#000000" stroke-width="1.6" />
+              <circle cx="282" cy="108" r="4.5" fill="#ffffff" stroke="#000000" stroke-width="1.6" />
+              <circle cx="326" cy="104" r="4.5" fill="#ffffff" stroke="#000000" stroke-width="1.6" />
+              <circle cx="300" cy="64" r="4.5" fill="#ffffff" stroke="#000000" stroke-width="1.6" />
+              <circle cx="306" cy="122" r="4.5" fill="#ffffff" stroke="#000000" stroke-width="1.6" />
+              <path d="M 291 85 L 305 99 M 305 85 L 291 99" stroke="#000000" stroke-width="2.6" />
+              <text x="298" y="160" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" font-weight="bold" fill="#000000">Cluster 2 (&#9675;)</text>
+
+              <!-- Cluster 3: Solid Triangles -->
+              <circle cx="310" cy="200" r="34" fill="#efefef" stroke="#525252" stroke-width="1.2" />
+              <polygon points="294,187 289,197 299,197" fill="#000000" />
+              <polygon points="324,184 319,194 329,194" fill="#000000" />
+              <polygon points="306,210 301,220 311,220" fill="#000000" />
+              <polygon points="330,206 325,216 335,216" fill="#000000" />
+              <path d="M 303 193 L 317 207 M 317 193 L 303 207" stroke="#000000" stroke-width="2.4" />
+              <text x="234" y="205" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" font-weight="bold" fill="#000000">Cluster 3 (&#9650;)</text>
+
+              <!-- Legend micro -->
+              <text x="394" y="22" text-anchor="end" font-family="Times New Roman, Times, serif" font-size="10" font-style="italic" fill="#404040">&times; = Centroid (mean)</text>
+            </svg>
+          </div>
+          <figcaption class="text-[11.5px] text-neutral-700 mt-2 border-t border-neutral-200 pt-1.5">
+            <strong>Fig. 4.</strong> Points join nearest center (<i>&times;</i>); center moves to the middle.
+          </figcaption>
+        </figure>
+
+        <figure class="figure-block border border-neutral-400 bg-white p-3">
+          <div class="flex items-center justify-between gap-2 mb-1.5 no-print">
+            <span class="text-[10px] uppercase tracking-wider text-neutral-500 font-bold">Figure 5</span>
+            <button type="button" onclick="downloadDiagram('svg-elbow', 'fig5_elbow_monochrome.png')" class="text-[10.5px] px-2 py-0.5 border border-black hover:bg-black hover:text-white transition">PNG</button>
+          </div>
+          <div class="overflow-x-auto">
+            <svg id="svg-elbow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 280" class="w-full h-auto max-w-full block">
+              <rect width="420" height="280" fill="#ffffff" />
+              <!-- Subtle grid -->
+              <line x1="60" y1="60" x2="388" y2="60" stroke="#e5e5e5" stroke-width="0.9" />
+              <line x1="60" y1="114" x2="388" y2="114" stroke="#e5e5e5" stroke-width="0.9" />
+              <line x1="60" y1="168" x2="388" y2="168" stroke="#e5e5e5" stroke-width="0.9" />
+
+              <!-- Axes -->
+              <line x1="60" y1="228" x2="392" y2="228" stroke="#000000" stroke-width="1.5" />
+              <line x1="60" y1="228" x2="60" y2="34" stroke="#000000" stroke-width="1.5" />
+              <text x="226" y="264" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11.5" fill="#000000">Number of Clusters (K)</text>
+              <text x="19" y="132" text-anchor="middle" transform="rotate(-90 19 132)" font-family="Times New Roman, Times, serif" font-size="11.5" fill="#000000">WCSS / Inertia</text>
+
+              <!-- X ticks -->
+              <text x="82" y="245" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" fill="#000000">1</text>
+              <text x="132" y="245" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" fill="#000000">2</text>
+              <text x="182" y="245" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" font-weight="bold" fill="#000000">3</text>
+              <text x="232" y="245" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" fill="#000000">4</text>
+              <text x="282" y="245" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" fill="#000000">5</text>
+              <text x="332" y="245" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" fill="#000000">6</text>
+              <text x="378" y="245" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" fill="#000000">7</text>
+
+              <!-- Elbow vertical marker -->
+              <line x1="182" y1="184" x2="182" y2="228" stroke="#000000" stroke-dasharray="4 3" stroke-width="1.3" />
+
+              <!-- Curve -->
+              <polyline points="82,52 132,144 182,184 232,196 282,202 332,206 378,209" fill="none" stroke="#000000" stroke-width="2.2" />
+
+              <!-- Points -->
+              <circle cx="82" cy="52" r="4.5" fill="#000000" />
+              <circle cx="132" cy="144" r="4.5" fill="#000000" />
+              <circle cx="182" cy="184" r="9" fill="#ffffff" stroke="#000000" stroke-width="2" />
+              <circle cx="182" cy="184" r="4" fill="#000000" />
+              <circle cx="232" cy="196" r="4" fill="#000000" />
+              <circle cx="282" cy="202" r="4" fill="#000000" />
+              <circle cx="332" cy="206" r="4" fill="#000000" />
+              <circle cx="378" cy="209" r="4" fill="#000000" />
+
+              <!-- Callout -->
+              <rect x="200" y="122" width="160" height="40" fill="#fafafa" stroke="#000000" stroke-width="1.1" />
+              <text x="280" y="139" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11.5" font-weight="bold" fill="#000000">Elbow Point (K = 3)</text>
+              <text x="280" y="154" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10" font-style="italic" fill="#404040">Rapid drop flattens past K = 3</text>
+            </svg>
+          </div>
+          <figcaption class="text-[11.5px] text-neutral-700 mt-2 border-t border-neutral-200 pt-1.5">
+            <strong>Fig. 5.</strong> Elbow Method: pick <i>K</i> at the bend (here <i>K</i> = 3).
+          </figcaption>
+        </figure>
+      </div>
+
+      <p class="box-remark text-[13.5px]">
+        <strong>Elbow Rule:</strong> <strong>WCSS</strong> (<code>inertia_</code>) = total distance error inside groups. Pick the <strong>bend</strong> (elbow) where the line flattens out &mdash; do not pick 0 (that just puts every dot in its own group).
+      </p>
+
+      <div class="listing-box">
+        <div class="flex items-center justify-between px-3 py-1.5 bg-neutral-100 border-b border-neutral-300">
+          <span class="text-xs"><strong>Listing 3.</strong> Short Python Code (K-Means + Elbow)</span>
+          <button type="button" onclick="copyCode(this)" class="no-print text-[11px] px-2 py-0.5 border border-black bg-white hover:bg-black hover:text-white transition">Copy</button>
+        </div>
+        <pre class="p-3 text-xs leading-relaxed overflow-x-auto custom-scroll"><code><span class="listing-kw">from</span> sklearn.preprocessing <span class="listing-kw">import</span> StandardScaler
+<span class="listing-kw">from</span> sklearn.cluster <span class="listing-kw">import</span> KMeans
+
+X_scaled = StandardScaler().fit_transform(X)          <span class="listing-cm"># scale first</span>
+wcss = [KMeans(n_clusters=k, random_state=42).fit(X_scaled).inertia_
+        <span class="listing-kw">for</span> k <span class="listing-kw">in</span> range(1, 11)]                        <span class="listing-cm"># plot to find K</span>
+labels = KMeans(n_clusters=3, random_state=42).fit_predict(X_scaled)</code></pre>
+      </div>
+
+      <div class="box-nepali font-nepali text-xs sm:text-[13px]">
+        <strong>[Nepali Note]</strong> K-Means मा <strong>StandardScaler अनिवार्य</strong>; अनि <strong>Elbow Method</strong> (curve को कुनो) बाट <i>K</i> छान्ने।
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 7: DBSCAN CLUSTERING                                     -->
+    <!-- ================================================================ -->
+    <section id="sec-7" class="section-block space-y-3.5">
+      <h2 class="text-lg sm:text-xl font-bold border-b border-black pb-1 tracking-tight">
+        7. DBSCAN (Density-Based Clustering)
+        <span class="float-right text-xs font-normal italic text-neutral-600 mt-1">[03:14:28]</span>
+      </h2>
+
+      <div class="box-def text-[14px]">
+        <strong>Why use it:</strong> K-Means fails on <strong>curved shapes</strong> and <strong>outliers</strong>. DBSCAN needs <strong>NO <i>K</i></strong> &mdash; it groups crowded dots together using radius <code>eps</code> and minimum count <code>min_samples</code>.
+      </div>
+
+      <!-- 3 Point Types -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[13.5px]">
+        <div class="box-example">
+          <p class="font-bold">1. Core Point</p>
+          <p>Has <strong>&ge; <code>min_samples</code></strong> dots inside radius <code>eps</code>. Starts a group.</p>
+        </div>
+        <div class="box-example">
+          <p class="font-bold">2. Border Point</p>
+          <p>Less crowded, but touches a Core Point&rsquo;s circle. Joins the group.</p>
+        </div>
+        <div class="box-example">
+          <p class="font-bold">3. Noise Point (<code>-1</code>)</p>
+          <p>Alone far from everyone. Tagged <code>-1</code> (outlier).</p>
+        </div>
+      </div>
+
+      <p class="text-[13px] italic text-neutral-700">
+        <strong>Limit:</strong> Scale with <code>StandardScaler</code> first. Struggles if one group is tightly packed and another is loosely spread.
+      </p>
+
+      <!-- Figure 6: Monochrome K-Means vs DBSCAN (unchanged) -->
+      <figure class="figure-block border border-neutral-400 bg-white p-3 sm:p-4">
+        <div class="flex items-center justify-between gap-2 mb-2 no-print">
+          <span class="text-[11px] uppercase tracking-wider text-neutral-500 font-bold">Figure 6</span>
+          <button type="button" onclick="downloadDiagram('svg-dbscan', 'fig6_dbscan_vs_kmeans_monochrome.png')" class="text-[11px] px-2 py-0.5 border border-black bg-white hover:bg-black hover:text-white transition">
+            Download PNG
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <svg id="svg-dbscan" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 278" class="w-full h-auto max-w-full block">
+            <rect width="820" height="278" fill="#ffffff" />
+
+            <!-- Left Panel: K-Means Failure -->
+            <rect x="20" y="18" width="375" height="242" fill="#ffffff" stroke="#000000" stroke-width="1.4" />
+            <rect x="20" y="18" width="375" height="28" fill="#f2f2f2" stroke="#000000" stroke-width="1" />
+            <text x="207" y="37" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="12.5" font-weight="bold" fill="#000000">(a) K-Means: Linear Cut (Incorrect)</text>
+            <!-- Linear divider -->
+            <line x1="208" y1="58" x2="208" y2="225" stroke="#000000" stroke-dasharray="6 4" stroke-width="1.6" />
+            <text x="207" y="246" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" font-style="italic" fill="#404040">Linear boundary cuts through both curved moons</text>
+
+            <!-- Top arc: left solid circles, right hollow circles (wrong split!) -->
+            <circle cx="95" cy="145" r="5.5" fill="#000000" /><circle cx="115" cy="116" r="5.5" fill="#000000" />
+            <circle cx="145" cy="96" r="5.5" fill="#000000" /><circle cx="182" cy="90" r="5.5" fill="#000000" />
+            <circle cx="222" cy="96" r="5.5" fill="#ffffff" stroke="#000000" stroke-width="1.7" />
+            <circle cx="252" cy="116" r="5.5" fill="#ffffff" stroke="#000000" stroke-width="1.7" />
+            <circle cx="272" cy="145" r="5.5" fill="#ffffff" stroke="#000000" stroke-width="1.7" />
+            <!-- Bottom arc: left solid circles, right hollow circles (wrong split!) -->
+            <circle cx="155" cy="162" r="5.5" fill="#000000" /><circle cx="176" cy="190" r="5.5" fill="#000000" />
+            <circle cx="218" cy="206" r="5.5" fill="#ffffff" stroke="#000000" stroke-width="1.7" />
+            <circle cx="256" cy="206" r="5.5" fill="#ffffff" stroke="#000000" stroke-width="1.7" />
+            <circle cx="290" cy="190" r="5.5" fill="#ffffff" stroke="#000000" stroke-width="1.7" />
+            <circle cx="315" cy="162" r="5.5" fill="#ffffff" stroke="#000000" stroke-width="1.7" />
+            <!-- Outlier absorbed wrongly -->
+            <circle cx="348" cy="92" r="5.5" fill="#ffffff" stroke="#000000" stroke-width="1.7" />
+            <text x="348" y="77" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="9.5" font-style="italic" fill="#000000">Outlier (forced)</text>
+
+            <!-- Right Panel: DBSCAN Success -->
+            <rect x="425" y="18" width="375" height="242" fill="#ffffff" stroke="#000000" stroke-width="1.4" />
+            <rect x="425" y="18" width="375" height="28" fill="#f2f2f2" stroke="#000000" stroke-width="1" />
+            <text x="612" y="37" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="12.5" font-weight="bold" fill="#000000">(b) DBSCAN: Density Contours (Correct)</text>
+            <!-- Soft grayscale density bands -->
+            <path d="M 498 148 Q 586 45 676 148" fill="none" stroke="#d4d4d4" stroke-width="26" stroke-linecap="round" />
+            <path d="M 558 160 Q 642 252 722 160" fill="none" stroke="#e5e5e5" stroke-width="26" stroke-linecap="round" stroke-dasharray="1 0" />
+            <text x="612" y="246" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" font-style="italic" fill="#404040">Follows arbitrary shapes; tags outlier as &minus;1</text>
+
+            <!-- Top arc: all solid circles (Cluster 0) -->
+            <circle cx="498" cy="145" r="5.5" fill="#000000" /><circle cx="518" cy="116" r="5.5" fill="#000000" />
+            <circle cx="548" cy="96" r="5.5" fill="#000000" /><circle cx="585" cy="90" r="5.5" fill="#000000" />
+            <circle cx="623" cy="96" r="5.5" fill="#000000" /><circle cx="655" cy="116" r="5.5" fill="#000000" />
+            <circle cx="675" cy="145" r="5.5" fill="#000000" />
+            <text x="585" y="69" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10" font-weight="bold" fill="#000000">Cluster 0 (&bull;)</text>
+
+            <!-- Bottom arc: all hollow triangles (Cluster 1) -->
+            <polygon points="558,155 552,166 564,166" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+            <polygon points="579,183 573,194 585,194" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+            <polygon points="618,199 612,210 624,210" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+            <polygon points="658,199 652,210 664,210" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+            <polygon points="693,183 687,194 699,194" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+            <polygon points="718,155 712,166 724,166" fill="#ffffff" stroke="#000000" stroke-width="1.5" />
+            <text x="640" y="226" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10" font-weight="bold" fill="#000000">Cluster 1 (&#9651;)</text>
+
+            <!-- Isolated Noise (-1) -->
+            <path d="M 744 85 L 756 97 M 756 85 L 744 97" stroke="#000000" stroke-width="2.6" />
+            <text x="750" y="75" text-anchor="middle" font-family="Courier New, monospace" font-size="10" font-weight="bold" fill="#000000">Noise (-1)</text>
+          </svg>
+        </div>
+        <figcaption class="text-xs text-neutral-700 mt-2 border-t border-neutral-200 pt-1.5">
+          <strong>Fig. 6.</strong> K-Means cuts curved moons wrong; DBSCAN follows the curves and labels outliers <code>-1</code>.
+        </figcaption>
+      </figure>
+
+      <div class="listing-box">
+        <div class="flex items-center justify-between px-3 py-1.5 bg-neutral-100 border-b border-neutral-300">
+          <span class="text-xs"><strong>Listing 4.</strong> Short Python Code (DBSCAN)</span>
+          <button type="button" onclick="copyCode(this)" class="no-print text-[11px] px-2 py-0.5 border border-black bg-white hover:bg-black hover:text-white transition">Copy</button>
+        </div>
+        <pre class="p-3 text-xs leading-relaxed overflow-x-auto custom-scroll"><code><span class="listing-kw">from</span> sklearn.preprocessing <span class="listing-kw">import</span> StandardScaler
+<span class="listing-kw">from</span> sklearn.cluster <span class="listing-kw">import</span> DBSCAN
+
+X_scaled = StandardScaler().fit_transform(X)
+labels = DBSCAN(eps=0.3, min_samples=5).fit_predict(X_scaled)  <span class="listing-cm"># -1 = outlier</span></code></pre>
+      </div>
+
+      <div class="box-nepali font-nepali text-xs sm:text-[13px]">
+        <strong>[Nepali Note]</strong> DBSCAN मा <i>K</i> दिनु पर्दैन; जुनसुकै shape को group बन्छ र outlier लाई <code>-1</code> ट्याग लाग्छ।
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 8: DIMENSIONALITY REDUCTION & PCA                        -->
+    <!-- ================================================================ -->
+    <section id="sec-8" class="section-block space-y-3.5">
+      <h2 class="text-lg sm:text-xl font-bold border-b border-black pb-1 tracking-tight">
+        8. Dimensionality Reduction &amp; PCA
+        <span class="float-right text-xs font-normal italic text-neutral-600 mt-1">[03:29:52]</span>
+      </h2>
+
+      <div class="box-def text-[14px]">
+        <strong>Problem (Curse of Dimensionality):</strong> Too many columns make data spread out, slow down training, and hurt distance models (KNN, K-Means, DBSCAN). <strong>PCA</strong> compresses many related columns into a few new columns (PC1, PC2, &hellip;) while keeping most information.
+      </div>
+
+      <ol class="list-decimal pl-6 space-y-1 text-[14px]">
+        <li><strong>Scale first:</strong> Run <code>StandardScaler</code> so big-number columns do not dominate.</li>
+        <li><strong>Find best new lines:</strong> <strong>PC1</strong> follows the widest spread (most variance); <strong>PC2</strong> is at 90&deg; to PC1.</li>
+        <li><strong>Keep top lines:</strong> Drop extra weak lines (e.g., shrink 5 columns &rarr; 2 columns).</li>
+      </ol>
+
+      <div class="box-example grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13.5px]">
+        <div>
+          <p class="font-bold mb-1">Selection vs. Extraction (PCA):</p>
+          <p class="font-code text-xs bg-neutral-100 border border-neutral-300 p-2">Selection: [X1, X2, X3] &rarr; [X1, X3]<br />PCA:       [X1, X2, X3] &rarr; [PC1, PC2]</p>
+        </div>
+        <div>
+          <p class="font-bold mb-1">How much info was kept?</p>
+          <p class="font-code text-xs bg-neutral-100 border border-neutral-300 p-2">[0.68, 0.24] &rarr; 0.68 + 0.24 = <strong>92% kept</strong><br />(Only 8% info lost!)</p>
+        </div>
+      </div>
+
+      <!-- Figure 7: Monochrome PCA Projection (unchanged) -->
+      <figure class="figure-block border border-neutral-400 bg-white p-3 sm:p-4">
+        <div class="flex items-center justify-between gap-2 mb-2 no-print">
+          <span class="text-[11px] uppercase tracking-wider text-neutral-500 font-bold">Figure 7</span>
+          <button type="button" onclick="downloadDiagram('svg-pca', 'fig7_pca_monochrome.png')" class="text-[11px] px-2 py-0.5 border border-black bg-white hover:bg-black hover:text-white transition">
+            Download PNG
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <svg id="svg-pca" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 272" class="w-full h-auto max-w-full block">
+            <defs>
+              <marker id="m-arr-pc1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#000000" />
+              </marker>
+              <marker id="m-arr-pc2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#525252" />
+              </marker>
+            </defs>
+            <rect width="820" height="272" fill="#ffffff" />
+
+            <!-- Original Axes -->
+            <line x1="115" y1="226" x2="430" y2="226" stroke="#737373" stroke-width="1.3" />
+            <line x1="115" y1="226" x2="115" y2="38" stroke="#737373" stroke-width="1.3" />
+            <text x="272" y="250" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11.5" fill="#000000">Engine Width (scaled)</text>
+            <text x="86" y="132" text-anchor="middle" transform="rotate(-90 86 132)" font-family="Times New Roman, Times, serif" font-size="11.5" fill="#000000">Engine Height (scaled)</text>
+
+            <!-- Perpendicular dotted projection guides -->
+            <line x1="168" y1="190" x2="180" y2="202" stroke="#a3a3a3" stroke-dasharray="2 2" stroke-width="1.2" />
+            <line x1="205" y1="184" x2="213" y2="176" stroke="#a3a3a3" stroke-dasharray="2 2" stroke-width="1.2" />
+            <line x1="354" y1="90" x2="346" y2="82" stroke="#a3a3a3" stroke-dasharray="2 2" stroke-width="1.2" />
+
+            <!-- Scatter observations -->
+            <circle cx="168" cy="190" r="4" fill="#000000" />
+            <circle cx="205" cy="184" r="4" fill="#000000" />
+            <circle cx="232" cy="158" r="4" fill="#000000" />
+            <circle cx="258" cy="150" r="4" fill="#000000" />
+            <circle cx="272" cy="128" r="4" fill="#000000" />
+            <circle cx="298" cy="120" r="4" fill="#000000" />
+            <circle cx="322" cy="100" r="4" fill="#000000" />
+            <circle cx="354" cy="90" r="4" fill="#000000" />
+            <circle cx="378" cy="68" r="4" fill="#000000" />
+
+            <!-- PC1 Axis (thick solid) -->
+            <line x1="146" y1="210" x2="404" y2="60" stroke="#000000" stroke-width="2.6" marker-end="url(#m-arr-pc1)" />
+            <text x="394" y="48" text-anchor="end" font-family="Times New Roman, Times, serif" font-size="11.5" font-weight="bold" fill="#000000">PC1 (Max Variance)</text>
+
+            <!-- PC2 Axis (dashed orthogonal 90 deg) -->
+            <line x1="274" y1="138" x2="225" y2="56" stroke="#525252" stroke-dasharray="5 3" stroke-width="1.8" marker-end="url(#m-arr-pc2)" />
+            <text x="218" y="60" text-anchor="end" font-family="Times New Roman, Times, serif" font-size="11" font-style="italic" fill="#262626">PC2 (&perp; PC1, 90&deg;)</text>
+
+            <!-- Right-angle symbol -->
+            <path d="M 264 143 L 259 135 L 267 130" fill="none" stroke="#525252" stroke-width="1" />
+
+            <!-- Transformation Arrow -->
+            <line x1="452" y1="136" x2="520" y2="136" stroke="#000000" stroke-width="1.8" marker-end="url(#m-arr-pc1)" />
+            <text x="486" y="122" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10.5" font-style="italic" fill="#000000">Project onto</text>
+            <text x="486" y="153" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10.5" font-style="italic" fill="#000000">top k axes</text>
+
+            <!-- Compressed Subspace -->
+            <rect x="536" y="68" width="258" height="142" fill="#fafafa" stroke="#000000" stroke-width="1.5" />
+            <text x="665" y="96" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="13" font-weight="bold" fill="#000000">Compressed 1D Axis (PC1)</text>
+            <line x1="564" y1="142" x2="766" y2="142" stroke="#000000" stroke-width="2" />
+            <circle cx="578" cy="142" r="4" fill="#000000" /><circle cx="606" cy="142" r="4" fill="#000000" />
+            <circle cx="634" cy="142" r="4" fill="#000000" /><circle cx="658" cy="142" r="4" fill="#000000" />
+            <circle cx="682" cy="142" r="4" fill="#000000" /><circle cx="712" cy="142" r="4" fill="#000000" />
+            <circle cx="746" cy="142" r="4" fill="#000000" />
+            <text x="665" y="176" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="11" fill="#262626">Example: 5D &rarr; 2D retains ~92% variance</text>
+            <text x="665" y="193" text-anchor="middle" font-family="Times New Roman, Times, serif" font-size="10.5" font-style="italic" fill="#525252">Lower memory &amp; faster training</text>
+          </svg>
+        </div>
+        <figcaption class="text-xs text-neutral-700 mt-2 border-t border-neutral-200 pt-1.5">
+          <strong>Fig. 7.</strong> Keep the main spread line (PC1) and drop weaker lines to shrink columns.
+        </figcaption>
+      </figure>
+
+      <div class="listing-box">
+        <div class="flex items-center justify-between px-3 py-1.5 bg-neutral-100 border-b border-neutral-300">
+          <span class="text-xs"><strong>Listing 5.</strong> Short Python Code (PCA)</span>
+          <button type="button" onclick="copyCode(this)" class="no-print text-[11px] px-2 py-0.5 border border-black bg-white hover:bg-black hover:text-white transition">Copy</button>
+        </div>
+        <pre class="p-3 text-xs leading-relaxed overflow-x-auto custom-scroll"><code><span class="listing-kw">from</span> sklearn.preprocessing <span class="listing-kw">import</span> StandardScaler
+<span class="listing-kw">from</span> sklearn.decomposition <span class="listing-kw">import</span> PCA
+
+X_scaled = StandardScaler().fit_transform(X)  <span class="listing-cm"># scale first</span>
+pca = PCA(n_components=2)
+X_pca = pca.fit_transform(X_scaled)
+print(pca.explained_variance_ratio_)          <span class="listing-cm"># % info kept by PC1, PC2</span></code></pre>
+      </div>
+
+      <div class="box-nepali font-nepali text-xs sm:text-[13px]">
+        <strong>[Nepali Note]</strong> PCA ले मिल्ने columns लाई मिसाएर थोरै columns (PC1, PC2) बनाउँछ &mdash; सधैं <strong>StandardScaler</strong> पछि मात्र चलाउने।
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SECTION 9: MASTER REVISION TABLE & SELF-ASSESSMENT               -->
+    <!-- ================================================================ -->
+    <section id="sec-9" class="section-block space-y-4">
+      <h2 class="text-lg sm:text-xl font-bold border-b border-black pb-1 tracking-tight">
+        9. One-Page Cheat Sheet &amp; Quick Quiz
+        <span class="float-right text-xs font-normal italic text-neutral-600 mt-1">[03:54:27 &ndash; 04:00:10]</span>
+      </h2>
+
+      <p class="box-def text-[13.5px]">
+        <strong>Final Video Advice:</strong> Do not stop at theory. Grab a real dataset on Kaggle (e.g., House Price), compare RF / GB / XGBoost with Cross-Validation + GridSearch, and post your project on GitHub.
+      </p>
+
+      <div class="overflow-x-auto custom-scroll">
+        <p class="text-xs font-bold mb-1">Table 4. Copy this table onto the last page of your notebook:</p>
+        <table class="booktabs text-[12.5px]">
+          <thead>
+            <tr>
+              <th>Model</th><th>Type</th><th>Scale?</th><th>Main Settings</th><th>Remember in 1 Line</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Bagging</strong></td><td>Ensemble</td><td>Depends</td><td>base, <i>M</i></td><td>Parallel random subsets + vote/mean (fixes overfit).</td></tr>
+            <tr><td><strong>Random Forest</strong></td><td>Bagging</td><td>No</td><td><code>n_estimators</code>, <code>max_depth</code></td><td>Bagged trees + random &radic;<i>p</i> cols per split.</td></tr>
+            <tr><td><strong>AdaBoost</strong></td><td>Boosting</td><td>No</td><td><code>n_estimators</code>, <code>lr=1.0</code></td><td>Small trees focusing harder on wrong rows.</td></tr>
+            <tr><td><strong>Gradient Boost</strong></td><td>Boosting</td><td>No</td><td><code>n_estimators</code>, <code>lr=0.1</code></td><td>Each tree predicts leftover error (<i>y &minus; &#x0177;</i>).</td></tr>
+            <tr><td><strong>XGBoost</strong></td><td>Boosting</td><td>No</td><td><code>n_estimators</code>, <code>lr</code>, <code>depth</code></td><td>Fast, regularized boosting; handles missing values.</td></tr>
+            <tr><td><strong>K-Means</strong></td><td>Cluster</td><td><strong>Yes</strong></td><td><code>n_clusters</code> (Elbow)</td><td>Groups around <i>K</i> centers (round shapes only).</td></tr>
+            <tr><td><strong>DBSCAN</strong></td><td>Cluster</td><td><strong>Yes</strong></td><td><code>eps</code>, <code>min_samples</code></td><td>Any shape, no <i>K</i>, outliers labeled <code>-1</code>.</td></tr>
+            <tr><td><strong>PCA</strong></td><td>Shrink Cols</td><td><strong>Yes</strong></td><td><code>n_components</code></td><td>Blends columns into PC1, PC2 (keeps most info).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Monochrome Self-Assessment Exercises -->
+      <div class="no-print space-y-3 pt-1">
+        <h3 class="text-sm font-bold uppercase tracking-wider border-b border-neutral-400 pb-1">Self-Assessment Exercises (Click an Option)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[13.5px]">
+          <div class="quiz-item border border-neutral-400 bg-neutral-50 p-3 space-y-2">
+            <p class="font-bold">Q1. What does Bagging primarily reduce?</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="checkAns(this, false, 'Incorrect. Boosting targets high bias (underfitting).')" class="px-2.5 py-1 border border-black bg-white text-xs hover:bg-neutral-200 transition">High Bias</button>
+              <button type="button" onclick="checkAns(this, true, 'Correct. Parallel averaging cancels random overfitting errors, reducing variance.')" class="px-2.5 py-1 border border-black bg-white text-xs hover:bg-neutral-200 transition">High Variance</button>
+              <button type="button" onclick="checkAns(this, false, 'Incorrect. Dimensionality reduction (PCA) reduces feature count.')" class="px-2.5 py-1 border border-black bg-white text-xs hover:bg-neutral-200 transition">Feature Count</button>
+            </div>
+            <p class="quiz-fb text-xs italic hidden pt-1 border-t border-neutral-300"></p>
+          </div>
+
+          <div class="quiz-item border border-neutral-400 bg-neutral-50 p-3 space-y-2">
+            <p class="font-bold">Q2. In Gradient Boosting, each new tree trains on:</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="checkAns(this, false, 'Incorrect. Bootstrap row copies are used in Bagging, not Gradient Boosting.')" class="px-2.5 py-1 border border-black bg-white text-xs hover:bg-neutral-200 transition">Bootstrap copies</button>
+              <button type="button" onclick="checkAns(this, true, 'Correct. Each sequential tree fits the remaining residual error (y − ŷ).')" class="px-2.5 py-1 border border-black bg-white text-xs hover:bg-neutral-200 transition">Residual errors</button>
+            </div>
+            <p class="quiz-fb text-xs italic hidden pt-1 border-t border-neutral-300"></p>
+          </div>
+
+          <div class="quiz-item border border-neutral-400 bg-neutral-50 p-3 space-y-2">
+            <p class="font-bold">Q3. What does label <code>-1</code> signify in DBSCAN?</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="checkAns(this, false, 'Incorrect. Core points belong to numbered clusters (0, 1, 2, ...).')" class="px-2.5 py-1 border border-black bg-white text-xs hover:bg-neutral-200 transition">Core Point</button>
+              <button type="button" onclick="checkAns(this, true, 'Correct. Isolated points unreachable from any Core Point receive label -1.')" class="px-2.5 py-1 border border-black bg-white text-xs hover:bg-neutral-200 transition">Noise / Outlier</button>
+            </div>
+            <p class="quiz-fb text-xs italic hidden pt-1 border-t border-neutral-300"></p>
+          </div>
+
+          <div class="quiz-item border border-neutral-400 bg-neutral-50 p-3 space-y-2">
+            <p class="font-bold">Q4. Which set requires <code>StandardScaler</code> first?</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="checkAns(this, false, 'Incorrect. Tree-based models (RF, XGBoost) do not depend on feature scale.')" class="px-2.5 py-1 border border-black bg-white text-xs hover:bg-neutral-200 transition">RF &amp; XGBoost</button>
+              <button type="button" onclick="checkAns(this, true, 'Correct. Distance/variance algorithms (K-Means, DBSCAN, PCA) require scaling.')" class="px-2.5 py-1 border border-black bg-white text-xs hover:bg-neutral-200 transition">K-Means, DBSCAN, PCA</button>
+            </div>
+            <p class="quiz-fb text-xs italic hidden pt-1 border-t border-neutral-300"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="box-nepali font-nepali text-xs sm:text-[13px]">
+        <strong>[Nepali Note]</strong> यो तालिका कपीको अन्तिम पानामा सार्नु — <strong>K-Means, DBSCAN, PCA</strong> मा सधैं Scaling चाहिन्छ, <strong>Tree</strong> मा पर्दैन।
+      </div>
+
+      <!-- Classic Paper Colophon -->
+      <footer class="border-t border-black pt-3 mt-6 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-neutral-600 italic">
+        <span>End of Notes &mdash; Machine Learning Part IV (01:28:00 &ndash; 04:00:10)</span>
+        <span>Typeset in Times New Roman &bull; Monochrome Study Edition</span>
+      </footer>
+    </section>
+
+  </main>
+
+  <!-- Monochrome Toast Notification (replaces alert/confirm) -->
+  <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 border border-black bg-black text-white text-xs tracking-wide opacity-0 pointer-events-none transition-opacity duration-200">
+    Notification
+  </div>
+
+  <script>
+    // Display non-blocking monochrome toast message
+    function showToast(message) {
+      try {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.remove('opacity-0', 'pointer-events-none');
+        toast.classList.add('opacity-100');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => {
+          toast.classList.add('opacity-0', 'pointer-events-none');
+          toast.classList.remove('opacity-100');
+        }, 2200);
+      } catch (err) {
+        console.error('Toast error:', err);
+      }
+    }
+
+    // Print / Save PDF button handler
+    document.getElementById('printBtn').addEventListener('click', function () {
+      try {
+        window.print();
+      } catch (err) {
+        showToast('Press Ctrl+P (or Cmd+P) to print or save as PDF.');
+      }
+    });
+
+    // Iframe-safe clipboard copy via document.execCommand('copy')
+    function copyCode(button) {
+      try {
+        const pre = button.closest('div').nextElementSibling;
+        const text = pre ? pre.innerText : '';
+        if (!text) return;
+
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, 99999);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+
+        if (ok) {
+          const orig = button.textContent;
+          button.textContent = 'Copied';
+          showToast('Listing copied to clipboard.');
+          setTimeout(() => { button.textContent = orig; }, 1600);
+        } else {
+          showToast('Copy blocked — please select and copy manually.');
+        }
+      } catch (err) {
+        console.error('Copy error:', err);
+        showToast('Copy blocked — please select and copy manually.');
+      }
+    }
+
+    // Export monochrome inline SVG figures cleanly to 2x PNG
+    function downloadDiagram(svgId, filename) {
+      try {
+        const svgEl = document.getElementById(svgId);
+        if (!svgEl) {
+          showToast('Figure element not found.');
+          return;
+        }
+        const clone = svgEl.cloneNode(true);
+        const vb = (clone.getAttribute('viewBox') || '0 0 820 340').split(/\s+/).map(Number);
+        const w = vb[2] || 820;
+        const h = vb[3] || 340;
+        const scale = 2;
+
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        clone.setAttribute('width', String(w * scale));
+        clone.setAttribute('height', String(h * scale));
+
+        const serializer = new XMLSerializer();
+        const svgString = serializer.serializeToString(clone);
+        const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+
+        const img = new Image();
+        img.onload = function () {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = w * scale;
+            canvas.height = h * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Saved ' + filename);
+          } catch (canvasErr) {
+            URL.revokeObjectURL(url);
+            console.error('Canvas export error:', canvasErr);
+            showToast('PNG export blocked by browser sandbox.');
+          }
+        };
+        img.onerror = function () {
+          URL.revokeObjectURL(url);
+          showToast('Could not render SVG to PNG.');
+        };
+        img.src = url;
+      } catch (err) {
+        console.error('Download diagram error:', err);
+        showToast('Could not export figure.');
+      }
+    }
+
+    // Monochrome interactive self-assessment handler
+    function checkAns(btn, isCorrect, explanation) {
+      try {
+        const card = btn.closest('.quiz-item');
+        if (!card) return;
+        const allBtns = card.querySelectorAll('button');
+        allBtns.forEach(b => {
+          b.classList.remove('bg-black', 'text-white', 'font-bold', 'border-dashed', 'bg-neutral-200', 'line-through');
+          b.classList.add('bg-white', 'text-black', 'border-black');
+        });
+        const fb = card.querySelector('.quiz-fb');
+        fb.classList.remove('hidden');
+        if (isCorrect) {
+          btn.classList.remove('bg-white', 'text-black');
+          btn.classList.add('bg-black', 'text-white', 'font-bold');
+          fb.textContent = '[Correct] ' + explanation;
+        } else {
+          btn.classList.remove('bg-white');
+          btn.classList.add('bg-neutral-200', 'border-dashed', 'line-through');
+          fb.textContent = '[Review] ' + explanation;
+        }
+      } catch (err) {
+        console.error('Quiz error:', err);
+      }
+    }
+  </script>
+</body>
+</html>
